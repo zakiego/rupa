@@ -1,26 +1,19 @@
 {
   "name": "rupa",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "node --watch src/index.ts",
-    "start": "node src/index.ts",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@hono/node-server": "^2.1.13",
-    "aws4fetch": "^1.0.20",
-    "hono": "^5.0.3",
-    "sharp": "^0.35.6"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  },
   "packageManager": "pnpm@12.8.1",
   "engines": {
     "node": ">=24.16.0"
+  },
+  "scripts": {
+    "dev:server": "pnpm --filter @rupa/server dev",
+    "dev:site": "pnpm --filter @rupa/site dev",
+    "build:site": "pnpm --filter @rupa/site build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "check:style": "bash scripts/check-style.sh",
+    "release": "node scripts/release.ts"
   }
 }
