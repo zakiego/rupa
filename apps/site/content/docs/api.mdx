@@ -1,0 +1,101 @@
+---
+title: API
+description: Every route Rupa answers, its body and its answers.
+---
+
+Every `/v1` route needs `Authorization: Bearer <client token>`. A client only reaches the buckets listed for it in the [config](/docs/configuration). Bodies are JSON.
+
+## POST /v1/optimize
+
+Queue one image.
+
+```bash
+curl -s $RUPA_URL/v1/optimize \
+  -H "Authorization: Bearer $RUPA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"media","key":"posts/cover.png"}'
+```
+
+| Field | Type | |
+| --- | --- | --- |
+| `bucket` | string | A bucket name from the config, listed for this client |
+| `key` | string | The original's key: JPEG, PNG, WebP, AVIF or TIFF, by its extension |
+| `force` | boolean | Optional. Make the copies again even when the manifest exists |
+
+| Status | Body | When |
+| --- | --- | --- |
+| `202` | `{"state":"queued", ...}` or `{"state":"running", ...}` | The image is on its way |
+| `200` | `{"state":"done", ...}` | The copies are already there |
+| `400` | `{"error":"..."}` | The key isn't a raster image, is inside the prefix, or has `..` in it |
+| `401` | `{"error":"unauthorized"}` | No token, or a wrong one |
+| `404` | `{"error":"unknown bucket"}` | The bucket isn't in the config or isn't listed for this client |
+
+The `202` and `200` bodies also carry `prefix`, `widths` and `formats`, so a client can build the copy keys without its own copy of the config.
+
+Requests for the same bucket and key while it's queued or running don't queue it twice. A key Rupa can't find answers `202` and then fails. [Status](#get-v1status) shows why.
+
+## POST /v1/backfill
+
+Queue every raster image under a prefix.
+
+```bash
+curl -s $RUPA_URL/v1/backfill \
+  -H "Authorization: Bearer $RUPA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"media","prefix":"posts/"}'
+```
+
+| Field | Type | |
+| --- | --- | --- |
+| `bucket` | string | A bucket listed for this client |
+| `prefix` | string | Optional. Only keys that start with it. Leave it out for the whole bucket |
+
+Answers `202` with `{"queued": <count>}`. Keys inside the variant prefix and non-raster keys are skipped. An image that already has a manifest is counted, then skipped by the worker without decoding anything.
+
+## GET /v1/status
+
+One image:
+
+```bash
+curl -s "$RUPA_URL/v1/status?bucket=media&key=posts/cover.png" -H "Authorization: Bearer $RUPA_TOKEN"
+```
+
+| `state` | Means |
+| --- | --- |
+| `queued` | Waiting for a free slot |
+| `running` | Being made now |
+| `done` | Every copy and the manifest are written |
+| `failed` | It stopped. `error` says why, for example `original not found` |
+| `unknown` | Rupa hasn't seen this key since it started |
+
+State lives in memory, so after a restart a finished image reads `unknown` until something asks for it again. The manifest in the bucket is the lasting answer.
+
+Without `bucket` and `key` it answers the queue totals:
+
+```json
+{"queue":{"waiting":3,"running":2},"stats":{"processed":61,"failed":0,"skipped":1}}
+```
+
+## GET /health
+
+No token. Answers `200` with `ok` while the service is up.
+
+## The manifest
+
+`<prefix><key>/manifest.json`, written after every copy:
+
+```json
+{
+  "key": "posts/cover.png",
+  "width": 1200,
+  "height": 1200,
+  "bytes": 466676,
+  "variants": [
+    { "width": 32, "format": "avif", "bytes": 511 },
+    { "width": 32, "format": "webp", "bytes": 276 }
+  ],
+  "createdAt": "2026-12-16T11:09:12.000Z"
+}
+```
+
+`width` and `height` are the original's, after its EXIF rotation. `variants` lists one entry per width and format. A variant's `width` is the width you asked for, even when the file is smaller because the original was.

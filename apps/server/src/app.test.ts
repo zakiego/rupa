@@ -11,7 +11,7 @@ const config: Config = {
     media: { endpoint: "https://s3.test", bucket: "media", accessKeyId: "a", secretAccessKey: "s", widths: [32, 320, 1280] },
     other: { endpoint: "https://s3.test", bucket: "other", accessKeyId: "a", secretAccessKey: "s" },
   },
-  clients: [{ name: "troli", token: TOKEN, buckets: ["media"] }],
+  clients: [{ name: "app", token: TOKEN, buckets: ["media"] }],
 };
 
 async function setup() {

@@ -1,0 +1,40 @@
+---
+title: Troubleshooting
+description: What each failure means and how to fix it.
+---
+
+## It won't start
+
+| Log line | Do this |
+| --- | --- |
+| `ENOENT ... /run/secrets/rupa-config` | The config isn't mounted. Put `config.json` next to `compose.yaml`, or set `RUPA_CONFIG` |
+| `needs "buckets" and "clients"` | The config is missing a top-level field. Compare it with `config.example.json` |
+| `client <name>: token must be at least 24 characters` | Make a longer one with `openssl rand -hex 32` |
+| `client <name>: unknown bucket <bucket>` | The client lists a bucket name that isn't a key under `buckets` |
+
+## A request is refused
+
+| You see | Why | Do this |
+| --- | --- | --- |
+| `401 unauthorized` | No `Authorization: Bearer` header, or the token isn't in the config | Check the token, then restart Rupa if you just added it |
+| `404 unknown bucket` | The name isn't in the config, or this client's `buckets` doesn't list it | Add it to the client and restart |
+| `400` with `key must be a raster image` | The key ends in `.svg`, `.gif` or another type Rupa leaves alone, is inside the prefix, or has `..` | Serve those as they are |
+
+## An image fails
+
+`GET /v1/status?bucket=...&key=...` shows the reason in `error`.
+
+| `error` | Why | Do this |
+| --- | --- | --- |
+| `original not found` | The key doesn't exist in that bucket | Check the key, including its folder |
+| `GET <key>: S3 403` | The access key can't read the bucket | Give it read on the originals |
+| `PUT <key>: S3 403` | The access key can't write under the prefix | Give it write on `<prefix>*` |
+| `original is over 30 MB` | Rupa refuses very large originals | Shrink it before upload |
+| `can't read the image size` | The file isn't a valid image, or its extension lies | Re-upload it |
+
+## Pages still get the original
+
+- Ask for the copy directly and look at the answer. A `302` means it isn't there yet. A `200` with `image/avif` means it's working.
+- Check the image's status. `unknown` after a restart is normal. Ask `/v1/optimize` and it will tell you whether it's `done`.
+- Make sure your handler rounds the width to one in the config. `?w=500` has no file of its own.
+- Make sure the redirect is sent with `cache-control: no-store`, or browsers keep following it.

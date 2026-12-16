@@ -1,4 +1,4 @@
-# Copy to the repo root as .dockerignore. Keeps the build context small and secrets out of images.
+# Keeps the Docker build context small and secrets out of images.
 .git
 node_modules
 .next
@@ -19,3 +19,6 @@ __pycache__
 *.pyc
 .pytest_cache
 .DS_Store
+apps/site
+config.local.json
+apps/server/config.json

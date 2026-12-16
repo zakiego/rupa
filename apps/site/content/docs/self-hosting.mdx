@@ -1,0 +1,51 @@
+---
+title: Self-hosting
+description: Run Rupa with Docker on your own machine, behind a reverse proxy or a tunnel.
+---
+
+Rupa is one container with no database and no volume. Everything it makes lives in your bucket, and its queue lives in memory.
+
+## Run it
+
+From `apps/server`, with your `config.json` next to `compose.yaml` (see [Configuration](/docs/configuration)):
+
+```bash
+docker compose up -d --build --wait
+```
+
+The compose file:
+
+- builds the image from the repo root
+- publishes the service on `127.0.0.1:4821` only
+- mounts `config.json` as the secret `rupa-config`
+- caps memory at 1 GB and logs at 30 MB
+- restarts the container unless you stopped it
+
+Check it:
+
+```bash
+curl -s http://127.0.0.1:4821/health
+```
+
+```text
+ok
+```
+
+## Reach it from your app
+
+The port is bound to loopback, so nothing outside the machine reaches it until you choose to. If your app runs elsewhere, put a reverse proxy or a tunnel in front with HTTPS. Only expose what your app needs: `/v1/*` and `/health`. Every `/v1` route checks the client token either way.
+
+## Update
+
+```bash
+git pull
+docker compose up -d --build --wait
+```
+
+Copies already in the bucket stay valid across updates. A release that changes how copies are made says so in the [changelog](/docs/changelog), and you can make them again with `force`.
+
+## Size it
+
+- Memory: about 50 MB idle. Each image in progress adds roughly its decoded size, so a 12 MP photo needs about 50 MB more while it's being made.
+- CPU: making the copies is the only heavy work. With the default widths and formats, a 1200 px PNG took about 13 seconds on an Apple M4 with two images in progress at once.
+- Disk: none. The container writes nothing locally.

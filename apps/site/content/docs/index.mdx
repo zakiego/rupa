@@ -1,0 +1,59 @@
+---
+title: Overview
+description: Resized AVIF and WebP copies of your uploads, written into the bucket you already serve from.
+---
+
+<Callout type="info" title="Experimental">
+  Rupa is still early. Things may change between releases, so keep your originals as the source of truth and treat the copies as a cache you can rebuild.
+</Callout>
+
+Rupa is an image optimizer for any S3 bucket. Your app asks it to optimize one key. Rupa reads the original, writes AVIF and WebP copies at a set of widths back into the same bucket, then writes a manifest that lists them. Your app keeps serving the original until the copies are there, then switches to them.
+
+Rupa never serves images, and it never deletes or overwrites anything. It only adds files under a prefix.
+
+## The smallest request
+
+```bash
+curl -s $RUPA_URL/v1/optimize \
+  -H "Authorization: Bearer $RUPA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"media","key":"posts/cover.png"}'
+```
+
+```json
+{"state":"queued","prefix":"_rupa/","widths":[32,96,160,320,480,640,960,1280],"formats":["avif","webp"]}
+```
+
+The [quick start](/docs/quickstart) sets the two variables and runs Rupa against your own bucket.
+
+## What ends up in the bucket
+
+For `posts/cover.png`, Rupa writes one file per width and format, then the manifest:
+
+```text
+_rupa/posts/cover.png/32.avif
+_rupa/posts/cover.png/32.webp
+...
+_rupa/posts/cover.png/1280.avif
+_rupa/posts/cover.png/1280.webp
+_rupa/posts/cover.png/manifest.json
+```
+
+The manifest is written last, so once it exists every copy is there. A width bigger than the original still gets a file, at the original size, so your app can ask for any configured width and find one.
+
+## How much smaller
+
+One 1200 px PNG of 456 KB came out as:
+
+| Width | AVIF | WebP |
+| --- | --- | --- |
+| 160 px | 2.5 KB | 3.0 KB |
+| 480 px | 11 KB | 16 KB |
+| 960 px | 27 KB | 38 KB |
+
+## Where to go next
+
+- [API](/docs/api): every route, its body and its answers.
+- [Serving the copies](/docs/serving): how your app picks a copy and falls back to the original.
+- [Configuration](/docs/configuration): buckets, widths, formats and client tokens.
+- [Self-hosting](/docs/self-hosting): run it with Docker.
