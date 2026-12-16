@@ -3,10 +3,6 @@ title: Overview
 description: Resized AVIF and WebP copies of your uploads, written into the bucket you already serve from.
 ---
 
-<Callout type="info" title="Experimental">
-  Rupa is still early. Things may change between releases, so keep your originals as the source of truth and treat the copies as a cache you can rebuild.
-</Callout>
-
 Rupa is an image optimizer for any S3 bucket. Your app asks it to optimize one key. Rupa reads the original, writes AVIF and WebP copies at a set of widths back into the same bucket, then writes a manifest that lists them. Your app keeps serving the original until the copies are there, then switches to them.
 
 Rupa never serves images, and it never deletes or overwrites anything. It only adds files under a prefix.

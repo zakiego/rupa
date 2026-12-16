@@ -10,4 +10,6 @@ This file records design calls about Rupa as they're made. A rule that would hol
 
 ## Decisions
 
+- 2026-12-16, no Experimental tag (owner's call). The landing pill, the README note and the docs callout are gone. See `AGENTS.md`, Style.
+
 - 2026-12-16, landing frame and hero (agent's pick at setup). The landing takes the shared header, footer, credit line and closing from `docs/style/ui.md`, copied from kandang's frame. The hero visual is Rupa's own: one original going in, a row of width copies coming out, each with its real byte size from a measured run.
