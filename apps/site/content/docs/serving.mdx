@@ -1,0 +1,78 @@
+---
+title: Serving the copies
+description: How your app picks the right copy for a request and falls back to the original until it exists.
+---
+
+Rupa only writes files. Your app, or whatever sits in front of the bucket, decides which file a visitor gets. The pattern that works:
+
+1. Pages ask for an image with a width, like `/media/posts/cover.png?w=480`.
+2. The server picks a format from the request's `Accept` header: AVIF when it lists `image/avif`, else WebP when it lists `image/webp`, else the original.
+3. It rounds the width up to one Rupa makes, then reads `_rupa/posts/cover.png/480.avif` from the bucket.
+4. Found: serve it with a long cache life and `Vary: Accept`.
+5. Not found: redirect to the original, and ask Rupa to optimize the key.
+
+The redirect points every width at one URL, the original's, so a browser downloads it once while the copies are being made. A page never waits on Rupa.
+
+## An example handler
+
+This runs on any server that has `fetch` and can read the bucket. `readObject` is whatever your app already uses to read from the bucket.
+
+```ts
+const WIDTHS = [32, 96, 160, 320, 480, 640, 960, 1280] // the same list as Rupa's config
+
+async function serveImage(request: Request, key: string): Promise<Response> {
+  const url = new URL(request.url)
+  const asked = Number(url.searchParams.get("w"))
+  const original = new URL(`/media/${key}`, url).toString()
+  const accept = request.headers.get("accept") ?? ""
+  const format = accept.includes("image/avif") ? "avif" : accept.includes("image/webp") ? "webp" : null
+  if (!asked || !format) return Response.redirect(original, 302)
+
+  const width = WIDTHS.find((w) => w >= asked) ?? WIDTHS[WIDTHS.length - 1]
+  const copy = await readObject(`_rupa/${key}/${width}.${format}`)
+  if (copy) {
+    return new Response(copy.body, {
+      headers: {
+        "content-type": `image/${format}`,
+        "cache-control": "public, max-age=31536000, immutable",
+        vary: "accept",
+      },
+    })
+  }
+
+  // Not made yet: ask Rupa, and show the original meanwhile. Don't let a slow Rupa hold the page.
+  fetch(`${RUPA_URL}/v1/optimize`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${RUPA_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ bucket: "media", key }),
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => {})
+  return new Response(null, { status: 302, headers: { location: original, "cache-control": "no-store" } })
+}
+```
+
+Mark the redirect `no-store`. Otherwise a browser keeps following it after the copies exist.
+
+## Ask on upload too
+
+Call `/v1/optimize` right after an upload, so the copies are usually ready before anyone sees the image. The fallback above catches the rest: images uploaded while Rupa was down, or before you started using it.
+
+## A cache in front
+
+If a cache sits in front of your handler, put the format in its cache key (for example `?w=480&f=avif`). Many caches ignore `Vary`, and one browser's AVIF answer must not reach a browser that only takes WebP.
+
+## In the page
+
+Offer a few widths and let the browser choose:
+
+```html
+<img
+  src="/media/posts/cover.png?w=480"
+  srcset="/media/posts/cover.png?w=320 320w, /media/posts/cover.png?w=480 480w, /media/posts/cover.png?w=960 960w"
+  sizes="(min-width: 768px) 480px, 100vw"
+  alt="The cover of the post"
+  loading="lazy"
+/>
+```
+
+The 32 px copy, about half a kilobyte, makes a good blurred placeholder: show it scaled up behind a CSS blur, then fade the real image in once it loads.

@@ -1,0 +1,97 @@
+---
+title: Quick start
+description: Run Rupa with Docker against your own bucket and optimize one image.
+---
+
+You need Docker, a bucket that speaks the S3 API, and an access key that can read and write it.
+
+## 1. Get the code
+
+```bash
+git clone https://github.com/zakiego/rupa
+cd rupa/apps/server
+```
+
+## 2. Write the config
+
+Make a client token, then put it and your bucket in `config.json` next to `compose.yaml`. The file is gitignored.
+
+```bash
+openssl rand -hex 32
+```
+
+```json
+{
+  "buckets": {
+    "media": {
+      "endpoint": "https://<account-id>.r2.cloudflarestorage.com",
+      "bucket": "media",
+      "accessKeyId": "<access key id>",
+      "secretAccessKey": "<secret access key>"
+    }
+  },
+  "clients": [{ "name": "my-app", "token": "<the token you just made>", "buckets": ["media"] }]
+}
+```
+
+`endpoint` is the S3 endpoint without the bucket name. Any S3-compatible store works. [Configuration](/docs/configuration) lists every field.
+
+## 3. Start it
+
+```bash
+docker compose up -d --build --wait
+curl -s http://127.0.0.1:4821/health
+```
+
+```text
+ok
+```
+
+Set the two variables the other pages use:
+
+```bash
+export RUPA_URL=http://127.0.0.1:4821
+export RUPA_TOKEN=<the token from step 2>
+```
+
+## 4. Optimize one image
+
+Pick a key that's already in the bucket:
+
+```bash
+curl -s $RUPA_URL/v1/optimize \
+  -H "Authorization: Bearer $RUPA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"media","key":"posts/cover.png"}'
+```
+
+```json
+{"state":"queued","prefix":"_rupa/","widths":[32,96,160,320,480,640,960,1280],"formats":["avif","webp"]}
+```
+
+Ask until it's done. A large photo takes 10 to 20 seconds, since every width is written in two formats:
+
+```bash
+curl -s "$RUPA_URL/v1/status?bucket=media&key=posts/cover.png" -H "Authorization: Bearer $RUPA_TOKEN"
+```
+
+```json
+{"state":"done"}
+```
+
+The copies are now in the bucket under `_rupa/posts/cover.png/`.
+
+## 5. Do the rest of the bucket
+
+```bash
+curl -s $RUPA_URL/v1/backfill \
+  -H "Authorization: Bearer $RUPA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bucket":"media"}'
+```
+
+```json
+{"queued":144}
+```
+
+Images that already have a manifest are skipped. Next, [serve the copies](/docs/serving) from your app.

@@ -1,0 +1,9 @@
+{
+  "title": "Docs",
+  "pages": [
+    "---Start---", "index", "quickstart",
+    "---Use it---", "api", "serving", "configuration",
+    "---Run it---", "self-hosting", "troubleshooting",
+    "---Project---", "changelog"
+  ]
+}

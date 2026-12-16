@@ -1,0 +1,66 @@
+---
+title: Configuration
+description: Buckets, widths, formats and client tokens, all in one JSON file.
+---
+
+Rupa reads one JSON file at start. It holds bucket keys and client tokens, so mount it as a secret and keep it out of git. The path is `/run/secrets/rupa-config`, or whatever `RUPA_CONFIG` says.
+
+```json
+{
+  "concurrency": 2,
+  "buckets": {
+    "media": {
+      "endpoint": "https://<account-id>.r2.cloudflarestorage.com",
+      "bucket": "media",
+      "accessKeyId": "<access key id>",
+      "secretAccessKey": "<secret access key>",
+      "prefix": "_rupa/",
+      "widths": [32, 96, 160, 320, 480, 640, 960, 1280],
+      "formats": ["avif", "webp"]
+    }
+  },
+  "clients": [{ "name": "my-app", "token": "<openssl rand -hex 32>", "buckets": ["media"] }]
+}
+```
+
+## Buckets
+
+The key under `buckets` is the name clients send as `bucket`. It doesn't have to match the real bucket name.
+
+| Field | Default | |
+| --- | --- | --- |
+| `endpoint` | required | The S3 endpoint, without the bucket. Path-style requests: `<endpoint>/<bucket>/<key>` |
+| `bucket` | required | The real bucket name |
+| `accessKeyId`, `secretAccessKey` | required | Needs read on the originals and write under the prefix. Delete is never used |
+| `region` | `auto` | The signing region. Set it for stores that check it |
+| `prefix` | `_rupa/` | Where copies go. Keys under it are never optimized themselves |
+| `widths` | `32 96 160 320 480 640 960 1280` | One file per width and format |
+| `formats` | `avif webp` | Either or both |
+
+Every width costs one encode per format. Eight widths in two formats is sixteen files per image, which is why a large photo takes 10 to 20 seconds.
+
+Changing `widths` or `formats` doesn't touch images that are done. Send `force: true` to [`/v1/optimize`](/docs/api#post-v1optimize) for the ones you want made again.
+
+## Clients
+
+| Field | |
+| --- | --- |
+| `name` | Shown in logs |
+| `token` | At least 24 characters. Make one with `openssl rand -hex 32` |
+| `buckets` | Bucket names from above that this token may use |
+
+Rupa refuses to start when a token is too short or names a bucket that isn't in the config.
+
+## Concurrency
+
+`concurrency` is how many images are made at once. Each one holds its decoded original in memory, so two is a safe default for a 1 GB container. Raise it on a bigger machine.
+
+## Environment
+
+| Variable | Default | |
+| --- | --- | --- |
+| `RUPA_CONFIG` | `/run/secrets/rupa-config` | Path to the config file |
+| `PORT` | `3000` | Port to listen on |
+| `HOST` | `0.0.0.0` | Address to listen on |
+
+Rupa reads the file once. After editing it, restart the service.
