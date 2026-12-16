@@ -4,9 +4,6 @@ An image optimizer for any S3 bucket: AVIF and WebP copies at every width, writt
 
 [Website](https://rupa.zakiego.com) · [Docs](https://rupa.zakiego.com/docs) · [Changelog](https://rupa.zakiego.com/docs/changelog)
 
-> [!NOTE]
-> Rupa is experimental and still early. Things may change between releases, so keep your originals as the source of truth and treat the copies as a cache you can rebuild.
-
 ![Rupa: small images from the bucket you already have](https://rupa.zakiego.com/opengraph-image)
 
 Your app asks Rupa to optimize one key. Rupa reads the original from the bucket, writes resized AVIF and WebP copies back into the same bucket under a prefix, then writes a manifest that lists them. Your app keeps serving the original until the copies are there, then switches to them.

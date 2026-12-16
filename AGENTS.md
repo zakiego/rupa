@@ -59,6 +59,7 @@ In this repo:
 
 - The server keeps few dependencies: Hono for routes, sharp for images, aws4fetch for S3. Ask before adding one.
 - The site is dark only. There is no light theme to keep in sync.
+- Rupa isn't marked experimental anywhere: no tag on the landing page, no note in the README, no callout in the docs (owner's call on 2026-12-16). This overrides the Project status rule in `docs/style/writing.md` for this repo.
 - Docs images live in `apps/site/public/docs/`, because the static export only serves `public/`. They're named `docs-<page>-<what>.<ext>`, dark only.
 
 ## Skills
