@@ -1,0 +1,15 @@
+{
+  "concurrency": 2,
+  "buckets": {
+    "troli-media": {
+      "endpoint": "https://<account-id>.r2.cloudflarestorage.com",
+      "bucket": "troli-media",
+      "accessKeyId": "<s3 access key id>",
+      "secretAccessKey": "<s3 secret access key>",
+      "prefix": "_rupa/",
+      "widths": [32, 96, 160, 320, 480, 640, 960, 1280],
+      "formats": ["avif", "webp"]
+    }
+  },
+  "clients": [{ "name": "troli", "token": "<openssl rand -hex 32>", "buckets": ["troli-media"] }]
+}
