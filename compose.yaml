@@ -1,0 +1,34 @@
+# zaki-selfhost compose file. Deploy with
+# ~/.agents/skills/zaki-selfhost/scripts/deploy.sh rupa
+# The config (bucket keys, client tokens) is ~/.secrets/rupa/config.json on the Mac mini, mounted as a Docker secret.
+name: rupa
+
+services:
+  app:                        # keep this name, deploy.sh looks for it
+    build: .
+    image: rupa:latest        # one tag, overwritten on every deploy; deploy.sh keeps rupa:prev
+    restart: unless-stopped
+    mem_limit: 1g             # two images decoding at once stays well under this
+    memswap_limit: 1g
+    ports:
+      - "127.0.0.1:4821:3000" # loopback only, the tunnel is the only way in
+    secrets:
+      - source: rupa_config
+        target: rupa-config
+    healthcheck:              # deploy.sh waits on this
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    stop_grace_period: 20s
+    logging:                  # caps logs at 30 MB per container
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+    # No volume: the queue is in memory and every output lives in the source bucket.
+
+secrets:
+  rupa_config:
+    file: ${HOME}/.secrets/rupa/config.json
