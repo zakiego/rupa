@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in Rupa doesn't work the way the docs say it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Don't open an issue. See SECURITY.md for how to report it privately.
+        Remove tokens and bucket keys from anything you paste below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps or requests that shows the problem.
+      placeholder: |
+        The request body, the image type and size, or the steps you took. Leave out your token.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The Rupa release or commit you run
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Image output
+        - API
+        - Storage (S3, R2 or another bucket)
+        - Self-hosting
+        - Docs or site
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Server log lines, plus the OS, architecture and how you run it
+      render: text
