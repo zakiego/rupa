@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build from the repo root: docker build -f apps/server/Dockerfile .
 # Node 24 runs the TypeScript in src/ directly (type stripping), so there's no build step.
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app
@@ -9,7 +9,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prod --filter @rupa/server
 
-FROM node:24-alpine
+FROM node:25-alpine
 WORKDIR /app/apps/server
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
 USER node
