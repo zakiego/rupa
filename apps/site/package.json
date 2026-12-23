@@ -12,7 +12,7 @@
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
     "fumadocs-core": "17.0.2",
-    "fumadocs-mdx": "16.1.5",
+    "fumadocs-mdx": "16.1.6",
     "fumadocs-ui": "npm:@fumadocs/base-ui@17.0.2",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -24,13 +24,13 @@
     "@testing-library/react": "16.3.3",
     "@types/mdx": "2.0.14",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.3.0",
     "postcss": "8.5.35",
     "tailwindcss": "4.3.5",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
